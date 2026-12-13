@@ -1,5 +1,6 @@
 import gleam/int
 import gleam/list
+import gleam/option.{None, Some}
 import gleam/string
 import gleam/time/calendar
 import gleam/time/duration
@@ -78,17 +79,17 @@ fn redirect(_url: String) -> Nil {
 }
 
 fn view(model: Model) -> Element(Message) {
-  html.main([], [time(model), searchbar()])
+  html.main([], [time(model), searchbar(), calendar(model)])
 }
 
 fn time(model: Model) -> Element(Message) {
   let #(date, time) = timestamp.to_calendar(model.time, model.timezone)
-  let hour = time.hours |> pad_with_zeros(to: 2)
-  let minutes = time.minutes |> pad_with_zeros(to: 2)
+  let hour = pad_with_zeros(time.hours, to: 2)
+  let minutes = pad_with_zeros(time.minutes, to: 2)
+  let day = pad_with_zeros(date.day, to: 2)
 
-  let day = date.day |> pad_with_zeros(to: 2)
   let weekday = date |> calendar.day_of_week() |> day_of_week_to_short_string()
-  let month = date.month |> month_to_short_string()
+  let month = month_to_short_string(date.month)
 
   html.div([], [
     html.time([attribute.class("clock")], [html.text(hour <> ":" <> minutes)]),
@@ -118,9 +119,97 @@ fn searchbar() -> Element(Message) {
   ])
 }
 
-// fn calendar(model: Model) -> Element(Message) {
-//   todo
-// }
+const days_of_week = [
+  calendar.Monday,
+  calendar.Tuesday,
+  calendar.Wednesday,
+  calendar.Thursday,
+  calendar.Friday,
+  calendar.Saturday,
+  calendar.Sunday,
+]
+
+fn calendar(model: Model) -> Element(Message) {
+  let #(date, _) = timestamp.to_calendar(model.time, model.timezone)
+  let month = month_to_short_string(date.month)
+  let year = int.to_string(date.year)
+
+  let offset =
+    calendar.Date(..date, day: 1)
+    |> calendar.day_of_week()
+    |> day_of_week_offset()
+
+  let dates =
+    int.range(from: days_in_month(date), to: 0, with: [], run: list.prepend)
+
+  let cells =
+    list.repeat(None, times: offset)
+    |> list.append(list.map(dates, fn(x) { Some(x) }))
+
+  html.section([], [
+    html.header([attribute.class("calendar-header")], [
+      html.text(month <> " " <> year),
+    ]),
+    html.table([attribute.class("calendar")], [
+      html.thead([], [
+        html.tr(
+          [],
+          list.map(days_of_week, fn(weekday) {
+            html.th([], [html.text(day_of_week_to_short_string(weekday))])
+          }),
+        ),
+      ]),
+      html.tbody(
+        [],
+        list.sized_chunk(cells, into: 7)
+          |> list.map(fn(week) {
+            html.tr(
+              [],
+              list.map(week, fn(day) {
+                html.td([], case day {
+                  None -> []
+                  Some(n) -> [int.to_string(n) |> html.text()]
+                })
+              }),
+            )
+          }),
+      ),
+    ]),
+  ])
+}
+
+fn days_in_month(date: calendar.Date) -> Int {
+  case date.month {
+    calendar.January
+    | calendar.March
+    | calendar.May
+    | calendar.July
+    | calendar.August
+    | calendar.October
+    | calendar.December -> 31
+
+    calendar.April | calendar.June | calendar.September | calendar.November ->
+      30
+
+    calendar.February ->
+      case calendar.is_leap_year(date.year) {
+        True -> 29
+        False -> 28
+      }
+  }
+}
+
+fn day_of_week_offset(day_of_week: calendar.DayOfWeek) -> Int {
+  case day_of_week {
+    calendar.Monday -> 0
+    calendar.Tuesday -> 1
+    calendar.Wednesday -> 2
+    calendar.Thursday -> 3
+    calendar.Friday -> 4
+    calendar.Saturday -> 5
+    calendar.Sunday -> 6
+  }
+}
 
 fn month_to_short_string(month: calendar.Month) -> String {
   case month {
