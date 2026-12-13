@@ -14,12 +14,8 @@ import lustre/element/html
 import lustre/event
 
 pub fn main() -> Nil {
-  let timezone = calendar.local_offset()
-  let now = timestamp.system_time()
-  let model = Model(timezone, now)
-
   let app = lustre.application(init, update, view)
-  let assert Ok(_) = lustre.start(app, "#app", model)
+  let assert Ok(_) = lustre.start(app, "#app", Nil)
 
   Nil
 }
@@ -33,8 +29,11 @@ type Message {
   UserSubmittedQuery(List(#(String, String)))
 }
 
-fn init(model: Model) -> #(Model, Effect(Message)) {
-  #(model, tick())
+fn init(_) -> #(Model, Effect(Message)) {
+  let timezone = calendar.local_offset()
+  let time = timestamp.system_time()
+
+  #(Model(timezone:, time:), tick())
 }
 
 fn tick() -> Effect(Message) {
