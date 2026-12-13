@@ -130,26 +130,15 @@ const days_of_week = [
 ]
 
 fn calendar(model: Model) -> Element(Message) {
-  let #(date, _) = timestamp.to_calendar(model.time, model.timezone)
-  let month = month_to_short_string(date.month)
-  let year = int.to_string(date.year)
-
-  let offset =
-    calendar.Date(..date, day: 1)
-    |> calendar.day_of_week()
-    |> day_of_week_offset()
-
-  let dates =
-    int.range(from: days_in_month(date), to: 0, with: [], run: list.prepend)
-
-  let cells =
-    list.repeat(None, times: offset)
-    |> list.append(list.map(dates, fn(x) { Some(x) }))
+  let #(today, _) = timestamp.to_calendar(model.time, model.timezone)
+  let month = month_to_short_string(today.month)
+  let year = int.to_string(today.year)
 
   html.section([], [
     html.header([attribute.class("calendar-header")], [
       html.text(month <> " " <> year),
     ]),
+
     html.table([attribute.class("calendar")], [
       html.thead([], [
         html.tr(
@@ -159,23 +148,44 @@ fn calendar(model: Model) -> Element(Message) {
           }),
         ),
       ]),
-      html.tbody(
-        [],
-        list.sized_chunk(cells, into: 7)
-          |> list.map(fn(week) {
-            html.tr(
-              [],
-              list.map(week, fn(day) {
-                html.td([], case day {
-                  None -> []
-                  Some(n) -> [int.to_string(n) |> html.text()]
-                })
-              }),
-            )
-          }),
-      ),
+
+      html.tbody([], week_rows(today)),
     ]),
   ])
+}
+
+fn week_rows(today: calendar.Date) {
+  let offset =
+    calendar.Date(..today, day: 1)
+    |> calendar.day_of_week()
+    |> day_of_week_offset()
+
+  let dates =
+    int.range(from: days_in_month(today), to: 0, with: [], run: list.prepend)
+
+  let cells =
+    list.repeat(None, times: offset)
+    |> list.append(list.map(dates, fn(x) { Some(x) }))
+
+  list.sized_chunk(cells, into: 7)
+  |> list.map(fn(week) {
+    html.tr(
+      [],
+      list.map(week, fn(day) {
+        case day {
+          None -> html.td([], [])
+          Some(n) ->
+            html.td(
+              case n == today.day {
+                True -> [attribute.class("today")]
+                False -> []
+              },
+              [int.to_string(n) |> html.text()],
+            )
+        }
+      }),
+    )
+  })
 }
 
 fn days_in_month(date: calendar.Date) -> Int {
