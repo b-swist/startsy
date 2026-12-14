@@ -2,6 +2,6 @@ export function set_timeout(delay, callback) {
   window.setTimeout(callback, delay);
 }
 
-export function redirect(url) {
+export function location_assign(url) {
   window.location.assign(url);
 }

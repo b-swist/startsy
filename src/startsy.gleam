@@ -56,12 +56,8 @@ fn update(model: Model, message: Message) -> #(Model, Effect(Message)) {
     )
     UserSubmittedQuery(fields) -> {
       case list.key_find(fields, "query") {
-        Ok(query) -> {
-          let url = create_url("https://duckduckgo.com/?q=%s", query)
-          redirect(url)
-          #(model, effect.none())
-        }
-        Error(_) -> #(model, effect.none())
+        Ok(query) if query != "" -> #(model, redirect(query))
+        _ -> #(model, effect.none())
       }
     }
   }
@@ -72,8 +68,14 @@ fn create_url(format: String, query: String) -> String {
   string.replace(format, each: "%s", with: encoded)
 }
 
-@external(javascript, "./startsy.ffi.mjs", "redirect")
-fn redirect(_url: String) -> Nil {
+fn redirect(query: String) -> Effect(Message) {
+  use _dispatch <- effect.from
+  let url = create_url("https://duckduckgo.com/?q=%s", query)
+  location_assign(url)
+}
+
+@external(javascript, "./startsy.ffi.mjs", "location_assign")
+fn location_assign(_url: String) -> Nil {
   Nil
 }
 
