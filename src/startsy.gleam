@@ -21,19 +21,23 @@ pub fn main() -> Nil {
 }
 
 type Model {
-  Model(timezone: duration.Duration, time: timestamp.Timestamp)
+  Model(timezone: duration.Duration, time: timestamp.Timestamp, notes: String)
 }
 
 type Message {
   ClockTicked
   UserSubmittedQuery(List(#(String, String)))
+  LocalStorageReturnedNotes(Result(String, Nil))
+  UserUpdatedNotes(String)
 }
 
 fn init(_) -> #(Model, Effect(Message)) {
   let timezone = calendar.local_offset()
   let time = timestamp.system_time()
+  let notes = ""
+  let effects = effect.batch([tick(), get_notes()])
 
-  #(Model(timezone:, time:), tick())
+  #(Model(timezone:, time:, notes:), effects)
 }
 
 fn tick() -> Effect(Message) {
@@ -60,6 +64,12 @@ fn update(model: Model, message: Message) -> #(Model, Effect(Message)) {
         _ -> #(model, effect.none())
       }
     }
+    LocalStorageReturnedNotes(Error(_)) -> #(model, effect.none())
+    LocalStorageReturnedNotes(Ok(notes)) -> #(
+      Model(..model, notes:),
+      effect.none(),
+    )
+    UserUpdatedNotes(notes) -> #(Model(..model, notes:), save_notes(notes))
   }
 }
 
@@ -69,7 +79,7 @@ fn create_url(format: String, query: String) -> String {
 }
 
 fn redirect(query: String) -> Effect(Message) {
-  use _dispatch <- effect.from
+  use _ <- effect.from
   let url = create_url("https://duckduckgo.com/?q=%s", query)
   location_assign(url)
 }
@@ -80,7 +90,15 @@ fn location_assign(_url: String) -> Nil {
 }
 
 fn view(model: Model) -> Element(Message) {
-  html.main([], [time(model), searchbar(), calendar(model)])
+  html.main([], [
+    time(model),
+    searchbar(),
+    links(),
+    html.div([attribute.class("extra")], [
+      calendar(model),
+      notes(model),
+    ]),
+  ])
 }
 
 fn time(model: Model) -> Element(Message) {
@@ -120,6 +138,81 @@ fn searchbar() -> Element(Message) {
   ])
 }
 
+fn links() -> Element(Message) {
+  let categories = [
+    #("general", [
+      #("protonmail", "https://mail.proton.me/"),
+      #("teams", "https://teams.cloud.microsoft/"),
+      #("youtube", "https://www.youtube.com/"),
+    ]),
+    #("dev", [
+      #("github", "https://github.com/"),
+      #("codeberg", "https://codeberg.org/"),
+    ]),
+    #("other", [
+      #("desmos", "https://www.desmos.com/calculator"),
+      #("wikipedia", "https://en.wikipedia.org/"),
+      #("fmhy", "https://fmhy.net"),
+    ]),
+  ]
+
+  html.nav(
+    [attribute.class("links")],
+    list.map(categories, fn(category) {
+      let #(header, links) = category
+
+      html.section([], [
+        html.header([attribute.class("section-header")], [
+          html.text(header),
+        ]),
+
+        html.ul(
+          [],
+          list.map(links, fn(link) {
+            let #(title, ref) = link
+            html.li([], [html.a([attribute.href(ref)], [html.text(title)])])
+          }),
+        ),
+      ])
+    }),
+  )
+}
+
+fn notes(model: Model) -> Element(Message) {
+  html.section([], [
+    html.header([attribute.class("section-header")], [
+      html.text("notes"),
+    ]),
+    html.textarea(
+      [attribute.value(model.notes), event.on_input(UserUpdatedNotes)],
+      model.notes,
+    ),
+  ])
+}
+
+fn get_notes() -> Effect(Message) {
+  use dispatch <- effect.from
+
+  get_localstorage("notes")
+  |> LocalStorageReturnedNotes
+  |> dispatch
+}
+
+fn save_notes(notes: String) -> Effect(Message) {
+  use _ <- effect.from
+  set_localstorage("notes", notes)
+}
+
+@external(javascript, "./startsy.ffi.mjs", "get_localstorage")
+fn get_localstorage(_key: String) -> Result(String, Nil) {
+  Error(Nil)
+}
+
+@external(javascript, "./startsy.ffi.mjs", "set_localstorage")
+fn set_localstorage(_key: String, _value: String) -> Nil {
+  Nil
+}
+
 const days_of_week = [
   calendar.Monday,
   calendar.Tuesday,
@@ -136,7 +229,7 @@ fn calendar(model: Model) -> Element(Message) {
   let year = int.to_string(today.year)
 
   html.section([], [
-    html.header([attribute.class("calendar-header")], [
+    html.header([attribute.class("section-header")], [
       html.text(month <> " " <> year),
     ]),
 

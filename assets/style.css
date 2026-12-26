@@ -1,0 +1,49 @@
+body {
+  font-family: monospace;
+}
+
+main {
+  display: flex;
+  flex-direction: column;
+  width: max-content;
+  justify-content: center;
+  margin-inline: auto;
+}
+
+.searchbar input {
+  width: 100%;
+}
+
+.links {
+  display: flex;
+  flex-direction: row;
+  justify-content: center;
+  gap: 2em;
+
+  & ul {
+    padding-left: 0;
+    list-style: none;
+  }
+
+  & > section {
+    flex: 1;
+  }
+}
+
+.extra {
+  display: flex;
+  flex-direction: row;
+  gap: 2em;
+}
+
+.today {
+  background-color: blue;
+}
+
+.calendar td {
+  text-align: right;
+}
+
+.section-header::before {
+  content: "# ";
+}
