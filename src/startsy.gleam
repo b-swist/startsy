@@ -113,7 +113,7 @@ fn time(model: Model) -> Element(Message) {
   html.div([], [
     html.time([attribute.class("clock")], [html.text(hour <> ":" <> minutes)]),
     html.time([attribute.class("date")], [
-      html.text(weekday <> ", " <> day <> " " <> month),
+      html.text(weekday <> " " <> day <> " " <> month),
     ]),
   ])
 }
@@ -148,11 +148,12 @@ fn links() -> Element(Message) {
     #("dev", [
       #("github", "https://github.com/"),
       #("codeberg", "https://codeberg.org/"),
+      #("archwiki", "https://wiki.archlinux.org/")
     ]),
     #("other", [
       #("desmos", "https://www.desmos.com/calculator"),
       #("wikipedia", "https://en.wikipedia.org/"),
-      #("fmhy", "https://fmhy.net"),
+      #("fmhy", "https://fmhy.net/"),
     ]),
   ]
 
@@ -238,7 +239,7 @@ fn calendar(model: Model) -> Element(Message) {
         html.tr(
           [],
           list.map(days_of_week, fn(weekday) {
-            html.th([], [html.text(day_of_week_to_short_string(weekday))])
+            html.th([], [html.text(day_of_week_to_calendar_string(weekday))])
           }),
         ),
       ]),
@@ -341,5 +342,17 @@ fn day_of_week_to_short_string(day_of_week: calendar.DayOfWeek) -> String {
     calendar.Friday -> "fri"
     calendar.Saturday -> "sat"
     calendar.Sunday -> "sun"
+  }
+}
+
+fn day_of_week_to_calendar_string(day_of_week: calendar.DayOfWeek) -> String {
+  case day_of_week {
+    calendar.Monday -> "mo"
+    calendar.Tuesday -> "tu"
+    calendar.Wednesday -> "we"
+    calendar.Thursday -> "th"
+    calendar.Friday -> "fr"
+    calendar.Saturday -> "sa"
+    calendar.Sunday -> "su"
   }
 }
