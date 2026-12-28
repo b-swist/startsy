@@ -5,7 +5,7 @@ export function set_timeout(delay, callback) {
 }
 
 export function location_assign(url) {
-  window.location.assign(url);
+  window.location.replace(url);
 }
 
 export function get_localstorage(key) {

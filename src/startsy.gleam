@@ -1,6 +1,5 @@
 import gleam/int
 import gleam/list
-import gleam/option.{None, Some}
 import gleam/string
 import gleam/time/calendar
 import gleam/time/duration
@@ -110,8 +109,8 @@ fn time(model: Model) -> Element(Message) {
   let weekday = date |> calendar.day_of_week() |> day_of_week_to_short_string()
   let month = month_to_short_string(date.month)
 
-  html.div([], [
-    html.time([attribute.class("clock")], [html.text(hour <> ":" <> minutes)]),
+  html.div([attribute.class("time")], [
+    html.time([], [html.text(hour <> ":" <> minutes)]),
     html.time([attribute.class("date")], [
       html.text(weekday <> " " <> day <> " " <> month),
     ]),
@@ -123,17 +122,23 @@ fn pad_with_zeros(number: Int, to to: Int) -> String {
 }
 
 fn searchbar() -> Element(Message) {
-  html.div([attribute.class("searchbar")], [
+  html.div([], [
     html.form([event.on_submit(UserSubmittedQuery)], [
-      html.input([
-        attribute.type_("search"),
-        attribute.name("query"),
-        attribute.placeholder("search..."),
-        attribute.autocomplete("off"),
-        attribute.autocapitalize("off"),
-        attribute.spellcheck(False),
-        attribute.autofocus(True),
-      ]),
+      html.div(
+        [attribute.class("searchbar"), attribute.class("bottom-border")],
+        [
+          html.input([
+            attribute.class("input-field"),
+            attribute.type_("search"),
+            attribute.name("query"),
+            attribute.placeholder("search..."),
+            attribute.autocomplete("off"),
+            attribute.autocapitalize("off"),
+            attribute.spellcheck(False),
+            attribute.autofocus(True),
+          ]),
+        ],
+      ),
     ]),
   ])
 }
@@ -148,7 +153,7 @@ fn links() -> Element(Message) {
     #("dev", [
       #("github", "https://github.com/"),
       #("codeberg", "https://codeberg.org/"),
-      #("archwiki", "https://wiki.archlinux.org/")
+      #("archwiki", "https://wiki.archlinux.org/"),
     ]),
     #("other", [
       #("desmos", "https://www.desmos.com/calculator"),
@@ -157,36 +162,53 @@ fn links() -> Element(Message) {
     ]),
   ]
 
-  html.nav(
-    [attribute.class("links")],
-    list.map(categories, fn(category) {
-      let #(header, links) = category
+  html.div([], [
+    html.nav(
+      [attribute.class("links")],
+      list.map(categories, fn(category) {
+        let #(header, links) = category
 
-      html.section([], [
-        html.header([attribute.class("section-header")], [
-          html.text(header),
-        ]),
+        html.section([], [
+          html.header([attribute.class("section-header")], [
+            html.text(header),
+          ]),
 
-        html.ul(
-          [],
-          list.map(links, fn(link) {
-            let #(title, ref) = link
-            html.li([], [html.a([attribute.href(ref)], [html.text(title)])])
-          }),
-        ),
-      ])
-    }),
-  )
+          html.ul(
+            [],
+            list.map(links, fn(link) {
+              let #(title, ref) = link
+              html.li([], [html.a([attribute.href(ref)], [html.text(title)])])
+            }),
+          ),
+        ])
+      }),
+    ),
+  ])
 }
 
 fn notes(model: Model) -> Element(Message) {
-  html.section([], [
+  html.section([attribute.class("notes")], [
     html.header([attribute.class("section-header")], [
       html.text("notes"),
     ]),
-    html.textarea(
-      [attribute.value(model.notes), event.on_input(UserUpdatedNotes)],
-      model.notes,
+    html.div(
+      [
+        attribute.class("bottom-border"),
+        attribute.class("notes-input"),
+      ],
+      [
+        html.textarea(
+          [
+            attribute.class("input-field"),
+            attribute.value(model.notes),
+            event.on_input(UserUpdatedNotes),
+            attribute.autocomplete("off"),
+            attribute.autocapitalize("off"),
+            attribute.spellcheck(False),
+          ],
+          model.notes,
+        ),
+      ],
     ),
   ])
 }
@@ -229,56 +251,45 @@ fn calendar(model: Model) -> Element(Message) {
   let month = month_to_short_string(today.month)
   let year = int.to_string(today.year)
 
-  html.section([], [
+  html.section([attribute.class("calendar")], [
     html.header([attribute.class("section-header")], [
       html.text(month <> " " <> year),
     ]),
 
-    html.table([attribute.class("calendar")], [
-      html.thead([], [
-        html.tr(
-          [],
-          list.map(days_of_week, fn(weekday) {
-            html.th([], [html.text(day_of_week_to_calendar_string(weekday))])
-          }),
-        ),
-      ]),
-
-      html.tbody([], week_rows(today)),
-    ]),
+    html.div(
+      [attribute.class("calendar-table")],
+      list.append(
+        list.map(days_of_week, fn(weekday) {
+          html.div([attribute.class("calendar-header")], [
+            html.text(day_of_week_to_calendar_string(weekday)),
+          ])
+        }),
+        week_rows(today),
+      ),
+    ),
   ])
 }
 
-fn week_rows(today: calendar.Date) {
+fn week_rows(today: calendar.Date) -> List(Element(Message)) {
   let offset =
     calendar.Date(..today, day: 1)
     |> calendar.day_of_week()
     |> day_of_week_offset()
 
-  let dates =
+  let days =
     int.range(from: days_in_month(today), to: 0, with: [], run: list.prepend)
 
-  let cells =
-    list.repeat(None, times: offset)
-    |> list.append(list.map(dates, fn(x) { Some(x) }))
-
-  list.sized_chunk(cells, into: 7)
-  |> list.map(fn(week) {
-    html.tr(
-      [],
-      list.map(week, fn(day) {
-        case day {
-          None -> html.td([], [])
-          Some(n) ->
-            html.td(
-              case n == today.day {
-                True -> [attribute.class("today")]
-                False -> []
-              },
-              [int.to_string(n) |> html.text()],
-            )
-        }
-      }),
+  list.map(days, fn(day) {
+    html.div(
+      [
+        attribute.classes([#("today", day == today.day)]),
+        case day == 1 {
+          True ->
+            attribute.style("grid-column-start", int.to_string(offset + 1))
+          False -> attribute.none()
+        },
+      ],
+      [int.to_string(day) |> html.text()],
     )
   })
 }
