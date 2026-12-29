@@ -15,5 +15,5 @@ lustre_dev_tools = {
 
 [tools.lustre.html]
 stylesheets = [
-  { href = "/style.css" }
+  { href = "style.css" }
 ]
