@@ -13,12 +13,12 @@
   --cursor: var(--orange);
   --selection: var(--orange);
   --link: var(--light-blue);
-  --cal-header: var(--gray);
-  --date: var(--light-gray);
+  --cal-header: var(--light-gray);
+  --date: var(-gray);
   --search-prompt: var(--yellow);
   --border: var(--gray);
 
-  --font: 'Cascadia Code', 'Cascadia Mono', monospace;
+  --font: "Cascadia Mono", monospace;
 }
 
 * {
