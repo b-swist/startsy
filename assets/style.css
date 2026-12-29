@@ -4,9 +4,8 @@
 
   --gray: #928374;
   --light-gray: #a89984;
-  --blue: #458588;
-  --light-blue: #83a598;
   --yellow: #d79921;
+  --light-blue: #83a598;
   --orange: #d65d0e;
 
   --today: var(--yellow);
@@ -14,15 +13,18 @@
   --cursor: var(--orange);
   --selection: var(--orange);
   --link: var(--light-blue);
-  --cal-header: var(--light-gray);
+  --cal-header: var(--gray);
   --date: var(--light-gray);
   --search-prompt: var(--yellow);
   --border: var(--gray);
+
+  --font: 'Cascadia Code', 'Cascadia Mono', monospace;
 }
 
 * {
-  font-family: monospace;
-  font-size: 14pt;
+  font-family: var(--font);
+  font-size: 12pt;
+  letter-spacing: 0.3px;
 }
 
 ::selection {
@@ -45,8 +47,14 @@ main {
   display: flex;
   flex-direction: column;
   width: max-content;
-  gap: 2ch;
+  gap: 4ch;
   padding: 2ch;
+}
+
+.top-container {
+  display: flex;
+  flex-direction: column;
+  gap: 3ch;
 }
 
 .time {
@@ -76,7 +84,18 @@ main {
 .links {
   display: flex;
   justify-content: center;
+  align-items: stretch;
   gap: 2ch;
+
+  & > .link-group {
+    flex: 1;
+  }
+}
+
+.link-group {
+  display: flex;
+  flex-direction: column;
+  gap: 1ch;
 
   & ul {
     padding-left: 0;
@@ -92,15 +111,11 @@ main {
       color: var(--link);
     }
   }
-
-  & > section {
-    flex: 1;
-  }
 }
 
-.extra {
+.bottom-container {
   display: flex;
-  gap: 6ch;
+  gap: 5ch;
 }
 
 .today {
@@ -125,8 +140,8 @@ main {
 }
 
 .calendar-header {
-  /* font-weight: bold; */
   color: var(--cal-header);
+  /* font-weight: bold; */
 }
 
 .section-header {

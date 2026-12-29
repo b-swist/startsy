@@ -41,13 +41,17 @@ fn init(_) -> #(Model, Effect(Message)) {
 
 fn tick() -> Effect(Message) {
   use dispatch <- effect.from
-  use <- set_timeout(1000)
+  use <- timeout(duration.seconds(1))
 
   dispatch(ClockTicked)
 }
 
+fn timeout(delay: duration.Duration, callback: fn() -> Nil) -> Nil {
+  set_timeout(duration.to_milliseconds(delay), callback)
+}
+
 @external(javascript, "./startsy.ffi.mjs", "set_timeout")
-fn set_timeout(_delay: Int, _callback: fn() -> a) -> Nil {
+fn set_timeout(_delay: Int, _callback: fn() -> Nil) -> Nil {
   Nil
 }
 
@@ -90,10 +94,12 @@ fn location_assign(_url: String) -> Nil {
 
 fn view(model: Model) -> Element(Message) {
   html.main([], [
-    time(model),
-    searchbar(),
+    html.div([attribute.class("top-container")], [
+      time(model),
+      searchbar(),
+    ]),
     links(),
-    html.div([attribute.class("extra")], [
+    html.div([attribute.class("bottom-container")], [
       calendar(model),
       notes(model),
     ]),
@@ -168,7 +174,7 @@ fn links() -> Element(Message) {
       list.map(categories, fn(category) {
         let #(header, links) = category
 
-        html.section([], [
+        html.section([attribute.class("link-group")], [
           html.header([attribute.class("section-header")], [
             html.text(header),
           ]),
@@ -177,7 +183,17 @@ fn links() -> Element(Message) {
             [],
             list.map(links, fn(link) {
               let #(title, ref) = link
-              html.li([], [html.a([attribute.href(ref)], [html.text(title)])])
+              html.li([], [
+                html.a(
+                  [
+                    attribute.href(ref),
+                    attribute.tabindex(-1),
+                  ],
+                  [
+                    html.text(title),
+                  ],
+                ),
+              ])
             }),
           ),
         ])
@@ -200,7 +216,6 @@ fn notes(model: Model) -> Element(Message) {
         html.textarea(
           [
             attribute.class("input-field"),
-            attribute.value(model.notes),
             event.on_input(UserUpdatedNotes),
             attribute.autocomplete("off"),
             attribute.autocapitalize("off"),
@@ -282,7 +297,10 @@ fn week_rows(today: calendar.Date) -> List(Element(Message)) {
   list.map(days, fn(day) {
     html.div(
       [
-        attribute.classes([#("today", day == today.day)]),
+        attribute.classes([
+          #("today", day == today.day),
+          #("calendar-day", True),
+        ]),
         case day == 1 {
           True ->
             attribute.style("grid-column-start", int.to_string(offset + 1))
